@@ -8,7 +8,7 @@
 |---|---:|---:|
 | Fully solved (100%) | 113 | 113.000 |
 | Partially solved | 2 | 0.833 |
-| Failed (0%) | 3 | 0.000 |
+| Failed (0%) | 4 | 0.000 |
 | Excluded | 1 | — |
 | **Total** | **119** | **113.833** |
 
@@ -29,22 +29,23 @@ One task (`b6f77b65`) is excluded due to a known data-quality issue ([arcprize/A
 |---|---:|---|
 | `2b83f449` | 1 | never solved by CoT-only Opus 4.6 at any thinking level (0/8); solved by other CoT-only submissions in the [ARC Prize public eval corpus](https://huggingface.co/datasets/arcprize/arc_agi_v2_public_eval) (2/122 as of 2026-04-12) |
 | `800d221b` | 1 | CoT-only Opus 4.6 solves 3/8 times |
+| `dbff022c` | 1 | never solved by CoT-only Opus 4.6 at any thinking level (0/8) |
 | `faa9f03d` | 1 | never solved by CoT-only Opus 4.6 at any thinking level; extended 120-turn attempt, 0/1 correct |
 
 ## Cost Analysis
 
-Batch-deployment cost to reproduce the 119-task set from `release_runs/`: **$371.25**
+Cost of the 119-task set in `release_runs/`, counting every model call in the traces: **at least $403.87**
 
 | Metric | Value |
 |---|---|
-| Average cost per task | $3.12 |
-| Median cost per task | $1.71 |
+| Average cost per task | $3.39 |
+| Median cost per task | $1.77 |
 | Min | $0.23 |
 | Max | $20.04 |
 
 Cost sums one checkpoint per task: the lowest-cost run achieving the best score. For failed tasks we include one failed attempt.
 
-Only the first puzzle in a batch pays the ~$0.09 cold-write for the stable system prompt; subsequent puzzles hit Anthropic's 5-minute prompt cache automatically. Our actual 119 checkpoints were collected over weeks with many gaps between runs, so their summed cost is $377.05; reproducing them as a single batch saves $5.80 by amortizing the first-turn cache warm-up.
+The figure counts every model call that appears in each run's trace (`state.history`). In eight runs the saved usage record (`state.usage`) omits some model calls that are present in the trace: `800d221b`, `71e489b6`, `88e364bc`, `eee78d87`, `f560132c`, `a6f40cea`, `6e4f6532` and `e12f9a14`. For those runs the omitted calls are priced from the token counts in the trace, at the same rates the usage records use, which adds $26.82. The usage records alone sum to $377.05 ($3.17 per task). Some of the omitted calls carry no token count and are not priced, so $403.87 ($3.39 per task) is a lower bound. `tools/cost_from_traces.py` recomputes these numbers from `release_runs/`. The technical report in `paper/` gives $3.12: it was computed from the usage records alone and assumes the 119 tasks run as one batch that shares the cached system prompt.
 
 ### Cost in context
 
@@ -53,12 +54,12 @@ Only the first puzzle in a batch pays the ~$0.09 cold-write for the stable syste
 | [Confluence](https://github.com/confluence-labs/arc-agi-2) | 97.9% | $11.77 | Gemini | Program synthesis |
 | [Squeeze-Evolve](https://arxiv.org/abs/2604.07725) | 97.5% | $5.93 | Gemini 3.0 Flash + 3.1 Pro | None |
 | [Darwinian Evolver (Imbue)](https://github.com/imbue-ai/darwinian_evolver) | 95.1% | $8.71 | Gemini 3.1 Pro | Program scoring |
-| **This work** | **95.7%** | **$3.12** | **Claude Opus 4.6 + Gemini 3.1 Pro (reflector)** | **Verification tool** |
+| **This work** | **95.7%** | **$3.39** | **Claude Opus 4.6 + Gemini 3.1 Pro (reflector)** | **Verification tool** |
 | [Darwinian Evolver (Imbue, Flash)](https://github.com/imbue-ai/darwinian_evolver) | 61.4% | $2.42 | Gemini 3 Flash | Program scoring |
 
 This work achieves the lowest cost per task among all systems scoring above 95%.
 
-**Why code execution drives cost efficiency.** Squeeze-Evolve demonstrates that pure LLM evolutionary recombination can reach 97.5% without any code execution — so execution is not *necessary* for high ARC accuracy. The ~2× cost gap relative to this work reflects the token cost of verification: checking a hypothesis in pure reasoning requires hundreds of tokens of careful enumeration, while an equivalent Python snippet executes and returns a deterministic answer in far fewer tokens. Code execution is a token-compression mechanism that compounds across iterations into measurably lower cost.
+**Why code execution drives cost efficiency.** Squeeze-Evolve demonstrates that pure LLM evolutionary recombination can reach 97.5% without any code execution — so execution is not *necessary* for high ARC accuracy. The roughly 1.7× cost gap relative to this work reflects the token cost of verification: checking a hypothesis in pure reasoning requires hundreds of tokens of careful enumeration, while an equivalent Python snippet executes and returns a deterministic answer in far fewer tokens. Code execution is a token-compression mechanism that compounds across iterations into measurably lower cost.
 
 **Caveat**: Public eval scores are not directly comparable to semi-private or private eval scores. Neither Confluence, Squeeze-Evolve, nor Imbue has published verified semi-private results. The highest verified semi-private score is Poetiq at 54%.
 
@@ -137,7 +138,7 @@ Full traces are provided so that the original runs can be audited directly rathe
 
 This evidence supports three claims:
 
-1. **Cost-efficient frontier-matching accuracy.** 95.7% at $3.12/task is the lowest cost per task among systems scoring above 95%, ~2× cheaper than the next-cheapest 95%+ system (Squeeze-Evolve at $5.93) and ~3× cheaper than Imbue ($8.71).
+1. **Cost-efficient frontier-matching accuracy.** 95.7% at $3.39/task is the lowest cost per task among systems scoring above 95%. The next-cheapest 95%+ system (Squeeze-Evolve at $5.93) costs about 1.7× as much, and Imbue ($8.71) about 2.6× as much.
 2. **Unique capability on hard pairs.** On the 2026-04-12 public-corpus frontier (pairs no participant has ever solved), the system has **exclusive solves on 8 of 9** pairs. On the 22 pairs never solved by any CoT-only Opus 4.6 configuration in 8 attempts, the system solves 16. This demonstrates discovery that repeated independent attempts cannot reach.
 3. **Three mechanisms drive the result.** Exploratory code execution compresses verification into fewer tokens; an independent artifact-only reflector catches brittle solutions before acceptance; and inter-agent artifact exchange preserves discoveries across bounded context windows. No single mechanism alone explains the results.
 

@@ -17,7 +17,7 @@ System design rationale, architecture, and competitive context.
 
 Public ARC-AGI-2 systems already demonstrate that frontier models can search over executable Python solutions. Confluence, Imbue, and Squeeze-Evolve all achieve high accuracy through various forms of parallel search, evolutionary mutation, or recombination.
 
-This work takes a different path. The contribution is an **organizing principle**: three interlocking mechanisms — code-verified hypothesis refinement, an independent artifact-only reviewer, and inter-agent artifact exchange — that together achieve **95.7% on ARC-AGI-2 public eval at $3.12/task**, the lowest cost per task among systems scoring above 95%.
+This work takes a different path. The contribution is an **organizing principle**: three interlocking mechanisms — code-verified hypothesis refinement, an independent artifact-only reviewer, and inter-agent artifact exchange — that together achieve **95.7% on ARC-AGI-2 public eval at $3.39/task**, the lowest cost per task among systems scoring above 95%.
 
 ## Three Mechanisms
 
@@ -27,7 +27,7 @@ Exploratory Python execution (`run_code`, `run_code_in_previous_runtime`) is a f
 
 The angle is not "LLMs can write Python" — Confluence and Imbue already demonstrate that. It is that **code execution compresses verification into fewer tokens**. A short Python snippet that executes and returns a concrete result replaces lengthy chain-of-thought enumeration. That token efficiency compounds across iterations into measurably lower cost.
 
-Squeeze-Evolve (97.5% at $5.93/task) proves execution is not *necessary* for high ARC accuracy. The ~2× cost gap relative to this work is the efficiency price of verifying hypotheses in pure reasoning.
+Squeeze-Evolve (97.5% at $5.93/task) proves execution is not *necessary* for high ARC accuracy. The roughly 1.7× cost gap relative to this work is the efficiency price of verifying hypotheses in pure reasoning.
 
 ### 2. Independent Artifact-Only Reviewer
 
@@ -134,21 +134,21 @@ Checkpoint (full conversation, config, tool calls, reflector verdicts)
 | [Confluence](https://github.com/confluence-labs/arc-agi-2) | 97.9% | $11.77 | Program synthesis | Vote aggregation | Agent-local |
 | [Squeeze-Evolve](https://arxiv.org/abs/2604.07725) | 97.5% | $5.93 | None | Confidence routing | Population |
 | [Darwinian Evolver (Imbue, Gemini 3.1 Pro)](https://github.com/imbue-ai/darwinian_evolver) | 95.1% | $8.71 | Program scoring | Fitness + corroboration | Evolutionary |
-| **This work** | **95.7%** | **$3.12** | **Verification tool** | **Independent reflector** | **Inter-Context Artifact Exchange** |
+| **This work** | **95.7%** | **$3.39** | **Verification tool** | **Independent reflector** | **Inter-Context Artifact Exchange** |
 | [Darwinian Evolver (Imbue, Gemini 3 Flash)](https://github.com/imbue-ai/darwinian_evolver) | 61.4% | $2.42 | Program scoring | Fitness + corroboration | Evolutionary |
 
 Public eval scores are not directly comparable to semi-private or private eval scores. None of the four systems above has a published verified semi-private score. The highest verified semi-private score is Poetiq at 54%.
 
 ### Why Cost Per Task Matters
 
-The four systems scoring above 95% on public eval span a nearly 4× cost range ($3.12 to $11.77). That cost gap is the systems-level differentiator.
+The four systems scoring above 95% on public eval span a roughly 3.5× cost range ($3.39 to $11.77). That cost gap is the systems-level differentiator.
 
 The mechanism is token efficiency of verification:
 
 - **Pure LLM reasoning** (Squeeze-Evolve): checking "does every row contain exactly one non-zero cell" in token space requires careful enumeration — hundreds of tokens, occasional arithmetic errors, and confidence built by evolutionary consensus over many candidates.
 - **Code execution as a verification tool** (this repo): the same check is a short Python snippet that executes and returns a deterministic boolean. The solver can then commit to or discard the sub-hypothesis with no further reasoning tokens spent.
 
-That per-check efficiency compounds across iterations into measurably lower total cost. Squeeze-Evolve proves that verification in pure reasoning *works* (97.5% accuracy). The measured 2× cost gap is the price of doing verification without code.
+That per-check efficiency compounds across iterations into measurably lower total cost. Squeeze-Evolve proves that verification in pure reasoning *works* (97.5% accuracy). The measured gap of about 1.7× is the price of doing verification without code.
 
 ### What Each Top System Does Well
 
