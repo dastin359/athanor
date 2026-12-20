@@ -49,7 +49,7 @@ agentic = [
     ("Squeeze-Evolve",                 5.93, 97.5, False),
     ("Imbue DE",                       8.71, 95.1, False),
     ("Imbue DE (Flash)",               2.42, 61.4, False),
-    ("Athanor (this work)",            3.12, 95.7, True),
+    ("Athanor (this work)",            3.39, 95.7, True),
 ]
 
 # Build combined point set: (cost, score, label, kind)
@@ -198,7 +198,7 @@ agentic_offsets_abs = {
     "Squeeze-Evolve":             ( 5.93, 99.2, "center"),   # above dot, clear of line
     "Imbue DE":                   ( 8.90, 95.5, "left"),     # right of dot, between threshold (95) and Pareto line (~97.7)
     "Imbue DE (Flash)":           ( 2.65, 61.4, "left"),     # right of dot (no frontier line here)
-    "Athanor (this work)":        ( 3.55, 87.5, "left"),     # below-right of triangle, clear of Pareto line
+    "Athanor (this work)":        ( 3.82, 87.5, "left"),     # below-right of triangle, clear of Pareto line
 }
 for name, cost, score, is_a in agentic:
     if is_a:
